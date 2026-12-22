@@ -13,6 +13,7 @@ final class PollingService: ObservableObject {
     private var timer: Timer?
     private var username: String?
     private weak var configStore: ConfigStore?
+    var notificationsEnabled = true
     private let notificationService = NotificationService()
 
     func start(configStore: ConfigStore) {
@@ -83,11 +84,9 @@ final class PollingService: ObservableObject {
 
         newStatuses.sort { $0.config.id < $1.config.id }
 
-        notificationService.checkAndNotify(
-            old: repoStatuses,
-            new: newStatuses,
-            configs: configStore.repos
-        )
+        if notificationsEnabled {
+            notificationService.checkAndNotify(old: repoStatuses, new: newStatuses, configs: configStore.repos)
+        }
 
         repoStatuses = newStatuses
         lastUpdated = Date()

@@ -5,10 +5,41 @@ struct MenuBarView: View {
     @EnvironmentObject var configStore: ConfigStore
     @EnvironmentObject var pollingService: PollingService
 
+    @ObservedObject var factory: FactoryStore
+    @State private var github = false
     @State private var showSettings = false
     @State private var showAddRepo = false
 
     var body: some View {
+        if factory.enabled {
+            VStack(spacing: 0) {
+                Picker("Source", selection: $github) {
+                    Text("Factory").tag(false)
+                    Text("GitHub").tag(true)
+                }
+                .labelsHidden()
+                .pickerStyle(.segmented)
+                .padding(.horizontal, 16)
+                .padding(.top, 14)
+                .padding(.bottom, 4)
+                if github {
+                    githubView.onAppear {
+                        if oauthService.isAuthenticated { pollingService.start(configStore: configStore) }
+                    }
+                    .onDisappear { pollingService.stop() }
+                } else {
+                    FactoryView(store: factory)
+                }
+            }
+            .frame(width: 380, height: 470)
+            .background(Color(nsColor: .windowBackgroundColor))
+            .onDisappear { github = false }
+        } else {
+            githubView
+        }
+    }
+
+    private var githubView: some View {
         VStack(spacing: 0) {
             if !oauthService.isAuthenticated {
                 OnboardingView()

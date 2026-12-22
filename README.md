@@ -57,3 +57,39 @@ Run `Canary`. A bird icon appears in your menu bar.
 ## License
 
 MIT — see [LICENSE](LICENSE)
+
+## Local Factory client
+
+The optional macOS client reads a local Factory queue without starting workers, deciding tasks or changing the watcher. The regular GitHub app and release build remain standalone.
+
+Build a private copy from a trusted Factory CLI that supports `task focus` and `task delivery`. Use a new output path.
+
+```sh
+scripts/build_factory_client.sh /absolute/path/to/codefactory "$PWD/Canary Factory.app"
+open "Canary Factory.app" --args --show
+```
+
+Before launch, put a private JSON file at `~/.config/canary/factory.json`. Each source points at an existing store and its ordered manifest. No Canary login is needed. Linked owner reviews use the existing GitHub CLI session.
+
+```json
+{
+  "sources": [{"store": "/path/to/tasks", "manifest": "/path/to/queue.json"}],
+  "triage": "/path/to/tasks/github-triage.json",
+  "receipts": ["/path/to/delivery.json"],
+  "parked": "/path/to/held-ideas.json",
+  "context": {
+    "TASK_ID": {
+      "revision": "FULL_COMMIT",
+      "title": "Choose a layout",
+      "question": "Which layout should we keep?",
+      "pr": "https://github.com/owner/project/pull/1",
+      "gallery": "/path/to/index.html",
+      "sha256": "GALLERY_FILE_SHA256"
+    }
+  }
+}
+```
+
+Only `sources` is required. The first occurrence of a task ID wins. High priority comes first, then normal and low, preserving source and manifest order within each level. The badge counts human input, unresolved evidence decisions and owner reviews. Linked owner reviews require a matching open PR head and clear checks. A source error shows partial coverage. Click refresh or wait two minutes for a new read.
+
+Context applies only to the named revision. A local `resolved: true` entry hides that exact historical candidate without approving it. Use trusted local HTML and assets only. The client verifies the index digest at opening, not linked files. A parked ledger has an `items` array with `project`, `title`, `state` and `resume_condition`. Entries marked `blocked_by_human` there stay outside the badge. Verified delivery rows use trusted local `release_verified` receipts matched to the PR and task revision. Keep configuration, receipts and screenshots private.
