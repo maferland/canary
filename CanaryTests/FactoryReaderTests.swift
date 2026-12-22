@@ -79,7 +79,7 @@ final class FactoryReaderTests: XCTestCase {
         let matching = try fake("""
         if test "$1 $2 $3" = 'task focus -store'; then
             test "$#" -eq 6
-            echo '{"version":1,"tasks":[{"id":"one","project":"Example","state":"awaiting_owner_decision","priority":"high","revision":"abc","title":"Review"}],"unavailable":0}'
+            echo '{"version":1,"tasks":[{"id":"one","project":"Example","state":"awaiting_owner_decision","priority":"high","revision":"abc","title":"Review","pr":null}],"unavailable":0}'
         else
             test "$1 $2 $3" = 'task delivery -store'
             test "$4" = '\(source.store)'
@@ -90,13 +90,15 @@ final class FactoryReaderTests: XCTestCase {
         """)
         let current = FactoryFocus.load(config: config, reader: matching)
         XCTAssertEqual(current.decisions.count, 1)
-        XCTAssertEqual(try XCTUnwrap(current.decisions.first).link?.absoluteString, pr)
+        let decision = try XCTUnwrap(current.decisions.first)
+        XCTAssertEqual(decision.task.pr, pr)
+        XCTAssertEqual(decision.link?.absoluteString, pr)
         XCTAssertEqual(current.unavailable, 0)
 
         let drifted = try fake("""
         test "$1 $2 $3" = 'task focus -store'
         test "$#" -eq 6
-        echo '{"version":1,"tasks":[{"id":"one","project":"Example","state":"awaiting_owner_decision","priority":"high","revision":"def","title":"Review"}],"unavailable":0}'
+        echo '{"version":1,"tasks":[{"id":"one","project":"Example","state":"awaiting_owner_decision","priority":"high","revision":"def","title":"Review","pr":null}],"unavailable":0}'
         """)
         let stale = FactoryFocus.load(config: config, reader: drifted)
         XCTAssertEqual(stale.decisions.count, 0)
