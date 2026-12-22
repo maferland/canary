@@ -24,9 +24,13 @@ struct MenuBarView: View {
                 .padding(.bottom, 4)
                 if github {
                     githubView.onAppear {
+                        pollingService.notificationsEnabled = true
                         if oauthService.isAuthenticated { pollingService.start(configStore: configStore) }
                     }
-                    .onDisappear { pollingService.stop() }
+                    .onDisappear {
+                        pollingService.notificationsEnabled = false
+                        pollingService.stop()
+                    }
                 } else {
                     FactoryView(store: factory)
                 }

@@ -66,8 +66,10 @@ Build a private copy from a trusted Factory CLI that supports `task focus` and `
 
 ```sh
 scripts/build_factory_client.sh /absolute/path/to/codefactory "$PWD/Canary Factory.app"
-open "Canary Factory.app" --args --show
+open "Canary Factory.app"
 ```
+
+To start in the menu bar only, append `--args --background`. Factory mode counts only decisions and silences GitHub notifications. Selecting GitHub restores its configured notifications while that tab is open.
 
 Before launch, put a private JSON file at `~/.config/canary/factory.json`. Each source points at an existing store and its ordered manifest. No Canary login is needed. Linked owner reviews use the existing GitHub CLI session.
 

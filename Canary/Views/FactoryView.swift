@@ -88,7 +88,7 @@ struct FactoryView: View {
             HStack {
                 Label("\(scan.repositories.count) dépôts · \(scan.checked_prs) PR", systemImage: "antenna.radiowaves.left.and.right")
                 Spacer()
-                Text(!recent ? "Scan ancien" : complete ? "Aucun blocage" : scan.state == "blocker_found" ? "Blocage CI / revue" : "Scan partiel")
+                Text(!recent ? "Scan ancien" : complete ? "CI et revues OK" : scan.state == "blocker_found" ? "Blocage CI / revue" : "Scan partiel")
             }.foregroundStyle(.secondary).font(.caption)
         }
     }

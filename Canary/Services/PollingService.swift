@@ -28,6 +28,7 @@ final class PollingService: ObservableObject {
     func stop() {
         timer?.invalidate()
         timer = nil
+        configStore = nil
     }
 
     func refreshNow() {

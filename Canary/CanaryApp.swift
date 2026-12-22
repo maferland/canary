@@ -5,7 +5,6 @@ struct CanaryApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 
     var body: some Scene {
-        // No visible scenes — everything lives in the menu bar popover
         Settings { EmptyView() }
     }
 }
@@ -30,7 +29,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             button.action = #selector(togglePopover)
             button.target = self
         }
-
 
         popover = NSPopover()
         popover.contentSize = NSSize(width: 380, height: factory.enabled ? 470 : 460)
@@ -60,18 +58,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in
                 guard let self else { return }
-                if self.oauthService.isAuthenticated {
+                if (!self.factory.enabled || self.pollingService.notificationsEnabled) && self.oauthService.isAuthenticated {
                     self.pollingService.start(configStore: self.configStore)
                 }
             }
             .store(in: &cancellables)
 
-        if factory.enabled && CommandLine.arguments.contains("--show") {
+        if factory.enabled && !CommandLine.arguments.contains("--background") {
             DispatchQueue.main.async { [weak self] in self?.showWindow() }
         }
 
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            if event.keyCode == 53 { // Escape
+            if event.keyCode == 53 && self?.popover.isShown == true {
                 self?.popover.performClose(nil)
                 return nil
             }
