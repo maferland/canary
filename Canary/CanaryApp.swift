@@ -1,3 +1,4 @@
+import Carbon.HIToolbox
 import SwiftUI
 
 @main
@@ -69,7 +70,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            if event.keyCode == 53 && self?.popover.isShown == true {
+            if event.keyCode == UInt16(kVK_Escape) && self?.popover.isShown == true {
                 self?.popover.performClose(nil)
                 return nil
             }

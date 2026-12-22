@@ -30,6 +30,23 @@ final class FactoryFocusTests: XCTestCase {
         XCTAssertEqual(feed.decisions.count, 1)
     }
 
+    func testContextOnlyPRRequiresFreshnessCheck() {
+        var feed = FactoryFocus()
+        let item = task("one", "awaiting_owner_decision")
+        let pr = "https://github.com/owner/project/pull/42"
+        let context = FactoryConfig.Context(revision: "abc", title: nil, question: nil, pr: pr, resolved: nil)
+        var checked: [String?] = []
+        for isCurrent in [false, true] {
+            feed.include(item, context: context) { candidate in
+                checked.append(candidate.pr)
+                return isCurrent
+            }
+            XCTAssertEqual(feed.decisions.count, isCurrent ? 1 : 0)
+        }
+        XCTAssertEqual(checked, [pr, pr])
+        XCTAssertEqual(feed.decisions.first?.link?.absoluteString, pr)
+    }
+
     func testNoStaleDecisionOrUnsafeLink() {
         var feed = FactoryFocus()
         var item = task("one", "awaiting_owner_decision")

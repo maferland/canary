@@ -105,7 +105,7 @@ struct FactoryReader: Sendable {
             guard count >= 0 else { throw Failure.unavailable }
             if count == 0 { break }
             guard output.count + count <= 2 * 1024 * 1024 else { throw Failure.tooLarge }
-            output.append(bytes, count: count)
+            output.append(contentsOf: bytes.prefix(count))
         }
         guard finished.wait(timeout: deadline) == .success else { throw Failure.timeout }
         guard process.terminationReason == .exit else { throw Failure.unavailable }
