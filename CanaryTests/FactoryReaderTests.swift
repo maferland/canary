@@ -66,6 +66,43 @@ final class FactoryReaderTests: XCTestCase {
         XCTAssertThrowsError(try fake("echo '{}'; exit 1").isCurrent(task, in: source))
     }
 
+    func testContextRevisionDrift() throws {
+        let pr = "https://github.com/example/project/pull/1"
+        let config = try JSONDecoder().decode(FactoryConfig.self, from: Data("""
+        {
+          "sources": [{"store": "\(source.store)", "manifest": "\(source.manifest)"}],
+          "context": {"one": {"revision": "abc", "title": "Review", "question": null,
+                                "pr": "\(pr)", "resolved": null}}
+        }
+        """.utf8))
+
+        let matching = try fake("""
+        if test "$1 $2 $3" = 'task focus -store'; then
+            test "$#" -eq 6
+            echo '{"version":1,"tasks":[{"id":"one","project":"Example","state":"awaiting_owner_decision","priority":"high","revision":"abc","title":"Review"}],"unavailable":0}'
+        else
+            test "$1 $2 $3" = 'task delivery -store'
+            test "$4" = '\(source.store)'
+            test "$5 $6 $7 $8" = '-id one -pr \(pr)'
+            echo '{"state":"awaiting_local_gates","local_state":"awaiting_owner_decision","pr":"\(pr)","candidate_sha":"abc","pr_head_sha":"abc","checks_state":"clear"}'
+            exit 1
+        fi
+        """)
+        let current = FactoryFocus.load(config: config, reader: matching)
+        XCTAssertEqual(current.decisions.count, 1)
+        XCTAssertEqual(try XCTUnwrap(current.decisions.first).link?.absoluteString, pr)
+        XCTAssertEqual(current.unavailable, 0)
+
+        let drifted = try fake("""
+        test "$1 $2 $3" = 'task focus -store'
+        test "$#" -eq 6
+        echo '{"version":1,"tasks":[{"id":"one","project":"Example","state":"awaiting_owner_decision","priority":"high","revision":"def","title":"Review"}],"unavailable":0}'
+        """)
+        let stale = FactoryFocus.load(config: config, reader: drifted)
+        XCTAssertEqual(stale.decisions.count, 0)
+        XCTAssertEqual(stale.unavailable, 1)
+    }
+
     func testOutputAndRuntimeAreBounded() throws {
         let oversized = try fake("exec /bin/dd if=/dev/zero bs=65536 count=40")
         XCTAssertThrowsError(try oversized.snapshot(source))
